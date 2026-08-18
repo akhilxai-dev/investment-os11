@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My Investment OS</title>
+<!-- Home screen / PWA behavior -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Investment OS">
+<meta name="theme-color" content="#183d31">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23183d31'/%3E%3Ctext x='50' y='66' font-size='54' text-anchor='middle' fill='%23f7f4ec' font-family='Georgia,serif'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23183d31'/%3E%3Ctext x='50' y='66' font-size='54' text-anchor='middle' fill='%23f7f4ec' font-family='Georgia,serif'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+:root{
+ --bg:#e8e4da;--bgdeep:#ded9cc;--paper:#f7f4ec;--paper2:#efebe2;
+ --ink:#18251f;--muted:#6e756d;--line:#d1cbbb;--forest:#183d31;--forest2:#245746;
+ --sage:#dfe8df;--gold:#a68145;--gold2:#eee5d2;--purple:#64577e;
+ --red:#9b5148;--shadow:0 12px 32px rgba(32,39,33,.08);--r:14px;
+ --navh:60px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;margin:0;}
+body{
+  background:linear-gradient(145deg,var(--bg),#f0ede5 48%,var(--bgdeep));
+  color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;
+  display:flex;justify-content:center;
+}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:radial-gradient(#5b645d .55px,transparent .55px);background-size:5px 5px}
+
+/* ---------- App shell ---------- */
+.shell{position:relative;width:100%;max-width:480px;min-height:100dvh;display:flex;flex-direction:column;background:transparent;}
+@media(min-width:560px){
+  body{padding:22px 0;}
+  .shell{min-height:calc(100dvh - 44px);border-radius:30px;overflow:hidden;box-shadow:0 24px 64px rgba(24,37,31,.2);border:1px solid var(--line);}
+}
+
+.topbar{flex:none;position:sticky;top:0;z-index:20;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) 18px 12px;
+  background:linear-gradient(180deg, rgba(232,228,218,.98), rgba(232,228,218,.88));backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);}
+.topbar small{display:block;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--forest2);font-weight:800;}
+.topbar h1{font-family:'Playfair Display',Georgia,serif;font-size:23px;font-weight:600;letter-spacing:-.02em;margin:3px 0 0;color:var(--forest);}
+.topbar-tag{flex:none;font-size:8px;letter-spacing:.13em;text-transform:uppercase;color:var(--gold);font-weight:800;border:1px solid var(--gold);border-radius:999px;padding:5px 9px;white-space:nowrap;}
+
+.app{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(var(--navh) + env(safe-area-inset-bottom,0px) + 88px);}
+.page{display:none;}
+.page.active{display:block;}
+.subtitle{color:var(--muted);font-size:11px;margin:-4px 0 14px;}
+
+/* ---------- Bottom nav + FAB ---------- */
+.bottomnav{flex:none;position:sticky;bottom:0;z-index:20;display:flex;
+  background:rgba(247,244,236,.97);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);
+  padding:7px 6px calc(7px + env(safe-area-inset-bottom,0px));height:calc(var(--navh) + env(safe-area-inset-bottom,0px));}
+.navbtn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:transparent;border:0;color:#8a8e87;font-family:'DM Sans',sans-serif;font-size:9px;font-weight:800;
+  letter-spacing:.02em;padding:4px 2px;border-radius:10px;}
+.navbtn .ic{font-size:18px;line-height:1;}
+.navbtn.active{color:var(--forest2);background:var(--sage);}
+
+.fab{position:absolute;right:16px;bottom:calc(var(--navh) + env(safe-area-inset-bottom,0px) + 16px);
+  width:54px;height:54px;border-radius:50%;background:var(--forest);color:#f7f4ec;font-size:26px;line-height:1;
+  border:0;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px rgba(24,61,49,.38);z-index:15;}
+.fab:active{transform:scale(.93);}
+.fab.hide{display:none;}
+
+/* ---------- Cards / metrics ---------- */
+.grid4{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.card{background:rgba(247,244,236,.86);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);}
+.kicker{font-size:9px;text-transform:uppercase;letter-spacing:.13em;color:var(--muted);font-weight:800;}
+.big{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:6px 0;color:var(--forest);}
+.progress{height:5px;background:#d9d6cd;border-radius:99px;overflow:hidden;}
+.progress i{display:block;height:100%;background:var(--forest2);width:0;}
+.sub{font-size:11px;color:var(--muted);margin-top:5px;}
+.two{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px;}
+.section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;}
+.section-title h2{font-family:'Playfair Display',Georgia,serif;font-size:17px;font-weight:600;margin:0;color:var(--forest);}
+
+.btn{border:1px solid var(--line);background:rgba(247,244,236,.75);padding:8px 12px;border-radius:9px;color:var(--ink);font-weight:700;font-size:11.5px;}
+.btn.primary{background:var(--forest);color:#f7f4ec;border-color:var(--forest);}
+.btn.danger{color:var(--red);border-color:#d5b7b2;background:transparent;}
+.btn.block{width:100%;text-align:center;padding:11px;}
+
+/* ---------- Markets carousel ---------- */
+.markets-scroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 4px;margin:0 -2px;-webkit-overflow-scrolling:touch;}
+.markets-scroll::-webkit-scrollbar{display:none;}
+.market-card{flex:0 0 76%;scroll-snap-align:start;text-align:left;border:1px solid var(--line);border-radius:12px;padding:13px;}
+
+/* ---------- Calendar ---------- */
+.calendar-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;}
+.month{font-family:'Playfair Display',Georgia,serif;font-weight:600;font-size:17px;color:var(--forest);}
+.calendar-head .navgroup{display:flex;gap:6px;}
+.week,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}
+.week div{text-align:center;color:var(--muted);font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;}
+.day{min-height:60px;border:1px solid transparent;background:rgba(232,228,218,.48);border-radius:8px;padding:5px;text-align:left;color:var(--ink);}
+.day:active{background:#e6e2d6;}
+.day .num{font-weight:800;font-size:11px;}
+.marks{display:flex;flex-direction:column;gap:3px;margin-top:8px;}
+.dot{font-size:7.5px;font-weight:900;padding:2.5px 4px;border-radius:4px;width:max-content;}
+.recv{background:var(--sage);color:var(--forest2);}
+.cry{background:#e8e1ee;color:var(--purple);}
+.stk{background:#e0e9e4;color:var(--forest2);}
+
+/* ---------- Transaction / activity list ---------- */
+.filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:11px;}
+.filters input,.filters select{flex:1;min-width:110px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#f1eee6;color:var(--ink);font-family:'DM Sans',sans-serif;font-size:12px;}
+.txn-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;width:100%;text-align:left;
+  background:var(--paper2);border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin-bottom:8px;}
+.txn-item:active{background:#e8e3d8;}
+.txn-left{min-width:0;}
+.txn-date{font-size:9px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.06em;}
+.txn-name{font-size:13px;font-weight:700;color:var(--ink);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;}
+.txn-right{text-align:right;flex:none;}
+.txn-amount{font-size:13px;font-weight:800;color:var(--forest);}
+.txn-sub{font-size:9px;color:var(--muted);margin-top:3px;}
+.badge{display:inline-block;margin-top:6px;padding:3px 6px;border-radius:5px;font-size:8px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;}
+.badge.crypto{background:#e8e1ee;color:var(--purple);}
+.badge.stock{background:#e0e9e4;color:var(--forest2);}
+.badge.usstock{background:#e7e4dc;color:#183d31;}
+
+/* ---------- Holdings ---------- */
+.holding-card{background:var(--paper2);border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:8px;}
+.holding-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.holding-name{font-family:'Playfair Display',Georgia,serif;font-size:15px;font-weight:600;color:var(--forest);}
+.holding-total{font-size:14px;font-weight:800;color:var(--forest);white-space:nowrap;}
+.holding-meta{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:7px;}
+
+.empty{text-align:center;color:var(--muted);padding:22px;font-size:12px;}
+.note{padding:10px;background:linear-gradient(135deg,#e2ebe3,#eee7f0);border:1px solid var(--line);border-radius:9px;font-size:11px;color:var(--forest2);margin-top:9px;}
+
+/* ---------- Settings / More ---------- */
+.settingsform{display:grid;grid-template-columns:1fr;gap:11px;}
+.field label{display:block;font-size:9px;color:var(--muted);font-weight:800;margin-bottom:4px;letter-spacing:.05em;text-transform:uppercase;}
+.field input,.field select,.field textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#f1eee6;color:var(--ink);outline:none;font-family:'DM Sans',sans-serif;font-size:13px;}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#9bad9d;box-shadow:0 0 0 2px #dfe8df;}
+.field textarea{min-height:70px;resize:vertical;}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.actionsrow{display:flex;gap:8px;margin-top:12px;}
+
+/* ---------- Coming soon ---------- */
+.future-list{display:flex;flex-direction:column;border-top:1px solid var(--line);}
+.future-row{display:grid;grid-template-columns:28px 1.1fr 1.6fr auto;align-items:center;gap:8px;padding:11px 4px;border-bottom:1px solid var(--line);color:var(--ink);width:100%;background:transparent;border-left:0;border-right:0;text-align:left;font-family:'DM Sans',sans-serif;}
+.future-row>span{font-size:16px;text-align:center;}
+.future-row strong{font-size:12px;}
+.future-row small{font-size:10px;color:var(--muted);}
+.future-row em{font-style:normal;font-size:8px;text-transform:uppercase;letter-spacing:.1em;color:#8a8e87;font-weight:900;}
+.active-row em{color:var(--forest2);}
+
+/* ---------- Bottom-sheet modal ---------- */
+.modalbg{position:fixed;inset:0;background:rgba(24,37,31,.45);display:none;align-items:flex-end;justify-content:center;z-index:50;}
+.modalbg.show{display:flex;}
+.modal{background:var(--paper);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));
+  width:100%;max-width:480px;max-height:88vh;overflow:auto;box-shadow:0 -14px 40px rgba(24,37,31,.28);animation:sheetUp .22s ease;}
+.modal::before{content:'';display:block;width:36px;height:4px;border-radius:3px;background:var(--line);margin:6px auto 14px;}
+@keyframes sheetUp{from{transform:translateY(28px);opacity:.3;}to{transform:translateY(0);opacity:1;}}
+.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px;}
+.modalhead h3{margin:0;font-family:'Playfair Display',Georgia,serif;font-size:19px;color:var(--forest);}
+.x{border:0;background:transparent;color:var(--muted);font-size:20px;}
+
+/* ---------- Confirm dialog ---------- */
+.confirmbg{position:fixed;inset:0;background:rgba(24,37,31,.45);display:none;align-items:center;justify-content:center;z-index:60;padding:24px;}
+.confirmbg.show{display:flex;}
+.confirmcard{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;max-width:320px;width:100%;box-shadow:0 20px 50px rgba(24,37,31,.3);text-align:center;}
+.confirmcard p{margin:0 0 16px;font-size:13px;color:var(--ink);line-height:1.5;}
+.confirmcard .actionsrow{margin-top:0;}
+.confirmcard .actionsrow button{flex:1;}
+
+/* ---------- Toast ---------- */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--forest);color:#f7f4ec;
+  font-size:12px;font-weight:700;padding:10px 16px;border-radius:999px;box-shadow:0 10px 24px rgba(24,61,49,.32);
+  z-index:80;opacity:0;pointer-events:none;transition:transform .25s ease,opacity .25s ease;max-width:86%;text-align:center;}
+.toast.show{opacity:1;transform:translate(-50%,0);}
+
+.storage-banner{display:none;background:#f1dcd8;color:var(--red);border:1px solid var(--red);border-radius:9px;padding:9px 11px;font-size:11px;margin-bottom:12px;}
+.storage-banner.show{display:block;}
+
+footer.appfoot{text-align:center;color:#8a8e87;font-size:9px;margin-top:20px;letter-spacing:.04em;}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="topbar">
+    <div>
+      <small>My Investment OS</small>
+      <h1 id="pageTitle">Home</h1>
+    </div>
+    <div class="topbar-tag">Private Capital</div>
+  </div>
+
+  <div class="app" id="app">
+    <div class="storage-banner" id="storageBanner">Saving isn't available right now, so changes in this session won't be kept after you close the app.</div>
+
+    <section id="dashboard" class="page active">
+      <div class="subtitle">A private ledger for disciplined investing.</div>
+      <div class="grid4">
+        <div class="card metric"><div class="kicker" id="dReceivedKicker">Monthly receipts</div><div class="big" id="dReceived">₹0</div><div class="sub" id="dRecvSub">0 days checked</div><div class="progress"><i id="dRecvBar"></i></div></div>
+        <div class="card metric"><div class="kicker">Crypto invested</div><div class="big" id="dCrypto">₹0</div><div class="sub" id="dCrySub">Target ₹1,500</div><div class="progress"><i id="dCryBar"></i></div></div>
+        <div class="card metric"><div class="kicker">Indian stocks</div><div class="big" id="dStock">₹0</div><div class="sub" id="dStkSub">Target ₹1,500</div><div class="progress"><i id="dStkBar"></i></div></div>
+        <div class="card metric"><div class="kicker">Unallocated</div><div class="big" id="dPending">₹0</div><div class="sub">Monthly cash remaining</div></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="section-title"><h2>Markets</h2><span class="sub">INR view</span></div>
+        <div class="markets-scroll">
+          <button class="market-card" onclick="switchPage('portfolio')" style="background:#e0e9e4;color:#183d31;">
+            <div style="display:flex;justify-content:space-between;align-items:center;"><div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;font-weight:800;opacity:.7;">Active</div><div style="font-size:9px;color:#245746;font-weight:800;">INDIA</div></div>
+            <div style="font-family:'Playfair Display',Georgia,serif;font-size:17px;margin-top:3px;">Indian Stocks</div>
+            <div id="marketIndianValue" style="font-size:20px;font-weight:800;margin-top:6px;color:#183d31;">₹0</div>
+            <div id="marketIndianSub" style="font-size:10px;margin-top:2px;color:#6e756d;">0 holdings · invested ₹0</div>
+          </button>
+          <button class="market-card" onclick="switchPage('portfolio')" style="background:#e8e1ee;color:#64577e;">
+            <div style="display:flex;justify-content:space-between;align-items:center;"><div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;font-weight:800;opacity:.7;">Active</div><div style="font-size:9px;color:#64577e;font-weight:800;">DIGITAL</div></div>
+            <div style="font-family:'Playfair Display',Georgia,serif;font-size:17px;margin-top:3px;">Crypto</div>
+            <div id="marketCryptoValue" style="font-size:20px;font-weight:800;margin-top:6px;color:#64577e;">₹0</div>
+            <div id="marketCryptoSub" style="font-size:10px;margin-top:2px;color:#6e756d;">0 holdings · invested ₹0</div>
+          </button>
+          <button class="market-card" onclick="switchPage('portfolio')" style="background:#eee8dc;color:#183d31;">
+            <div style="display:flex;justify-content:space-between;align-items:center;"><div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;font-weight:800;color:#245746;">Active</div><div style="font-size:9px;color:#245746;font-weight:800;">USA</div></div>
+            <div style="font-family:'Playfair Display',Georgia,serif;font-size:17px;margin-top:3px;">US Stocks</div>
+            <div id="marketUSValue" style="font-size:20px;font-weight:800;margin-top:6px;color:#183d31;">₹0</div>
+            <div id="marketUSSub" style="font-size:10px;margin-top:2px;color:#6e756d;">Ready for your first investment</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="two">
+        <div class="card"><div class="section-title"><h2>Recent activity</h2><button class="btn" onclick="switchPage('transactions')">View all</button></div><div id="recent"></div></div>
+        <div class="card"><div class="section-title"><h2>Monthly allocation</h2></div><div id="split"></div></div>
+      </div>
+    </section>
+
+    <section id="calendar" class="page">
+      <div class="card">
+        <div class="calendar-head">
+          <div class="month" id="monthLabel"></div>
+          <div class="navgroup"><button class="btn" onclick="moveMonth(-1)">‹</button><button class="btn" onclick="goToday()">Today</button><button class="btn" onclick="moveMonth(1)">›</button></div>
+        </div>
+        <div class="week"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+        <div class="days" id="days"></div>
+      </div>
+    </section>
+
+    <section id="transactions" class="page">
+      <div class="section-title"><h2>Activity</h2></div>
+      <div class="filters"><input id="search" placeholder="Search asset..." oninput="renderTransactions()"><select id="marketFilter" onchange="renderTransactions()"><option value="">All markets</option><option value="crypto">Crypto</option><option value="stock">Indian Stocks</option><option value="usstock">US Stocks</option></select></div>
+      <div id="txList"></div>
+    </section>
+
+    <section id="portfolio" class="page">
+      <div class="section-title"><h2>Holdings</h2></div>
+      <div id="holdingsList"></div>
+      <div class="note">Every purchase is stored separately. USD entries convert to INR using that transaction's FX rate (or your default rate), so cost basis stays comparable in one currency.</div>
+    </section>
+
+    <section id="more" class="page">
+      <div class="card">
+        <div class="section-title"><h2>My plan</h2></div>
+        <div class="settingsform">
+          <div class="field"><label>Daily pocket money (₹)</label><input id="setDaily" type="number"></div>
+          <div class="field"><label>Monthly crypto target (₹)</label><input id="setCrypto" type="number"></div>
+          <div class="field"><label>Monthly stock target (₹)</label><input id="setStock" type="number"></div>
+          <div class="field"><label>Default currency</label><select id="setCurrency"><option>INR</option><option>USD</option></select></div>
+          <div class="field"><label>Default USD → INR rate</label><input id="setFx" type="number" step="0.0001"></div>
+        </div>
+        <button class="btn primary block" style="margin-top:12px" onclick="saveSettings()">Save settings</button>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="section-title"><h2>Backup</h2></div>
+        <div class="sub">Export a JSON copy of everything, or restore from a backup file.</div>
+        <div class="actionsrow">
+          <button class="btn block" onclick="exportData()">Export</button>
+          <button class="btn block" onclick="document.getElementById('importFile').click()">Import</button>
+          <input id="importFile" type="file" accept=".json" hidden onchange="importData(event)">
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="section-title">
+          <div><div class="kicker">Future allocation</div><h2 style="margin-top:3px;">Coming Soon</h2></div>
+        </div>
+        <div class="sub" style="margin-bottom:6px;">Reserved asset classes. They're not mixed into your portfolio until you activate them.</div>
+        <div class="future-list">
+          <div class="future-row active-row"><span>🇮🇳</span><strong>Indian Stocks</strong><span></span><em>Active</em></div>
+          <div class="future-row active-row"><span>🪙</span><strong>Crypto</strong><span></span><em>Active</em></div>
+          <div class="future-row active-row"><span>🇺🇸</span><strong>US Stocks</strong><span></span><em>Active</em></div>
+          <button class="future-row" onclick="openComingSoon('Bonds')"><span>🏦</span><strong>Bonds</strong><small>Government &amp; corporate debt</small><em>Soon</em></button>
+          <button class="future-row" onclick="openComingSoon('Government Securities')"><span>🏛️</span><strong>Govt. Securities</strong><small>Treasury &amp; sovereign debt</small><em>Soon</em></button>
+          <button class="future-row" onclick="openComingSoon('Real Estate')"><span>🏠</span><strong>Real Estate</strong><small>Property &amp; REITs</small><em>Soon</em></button>
+          <button class="future-row" onclick="openComingSoon('Gold')"><span>🥇</span><strong>Gold</strong><small>Physical &amp; digital gold</small><em>Soon</em></button>
+          <button class="future-row" onclick="openComingSoon('ETFs')"><span>📊</span><strong>ETFs</strong><small>Index &amp; thematic funds</small><em>Soon</em></button>
+          <button class="future-row" onclick="openComingSoon('Fixed Income')"><span>💵</span><strong>Fixed Income</strong><small>Deposits &amp; income products</small><em>Soon</em></button>
+          <button class="future-row" onclick="openComingSoon('International Markets')"><span>🌍</span><strong>Int'l Markets</strong><small>Global markets beyond the US</small><em>Soon</em></button>
+          <button class="future-row" onclick="openComingSoon('Private Equity')"><span>🏢</span><strong>Private Equity</strong><small>Private companies &amp; funds</small><em>Soon</em></button>
+          <button class="future-row" onclick="openComingSoon('Infrastructure')"><span>🏗️</span><strong>Infrastructure</strong><small>InvITs &amp; infra assets</small><em>Soon</em></button>
+          <button class="future-row" onclick="openComingSoon('Commodities')"><span>🛢️</span><strong>Commodities</strong><small>Energy, metals &amp; agriculture</small><em>Soon</em></button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="section-title"><h2>Reset</h2></div>
+        <div class="sub">Removes every entry and starts clean. Export a backup first if you want to keep a copy.</div>
+        <button class="btn danger block" style="margin-top:12px" onclick="resetAll()">Reset all data</button>
+      </div>
+
+      <footer class="appfoot">My Investment OS · Personal tracker · Saved privately to your account</footer>
+    </section>
+  </div>
+
+  <button class="fab" id="fab" aria-label="Add entry">+</button>
+
+  <div class="bottomnav">
+    <button class="navbtn active" data-page="dashboard"><span class="ic">🏠</span>Home</button>
+    <button class="navbtn" data-page="calendar"><span class="ic">📅</span>Calendar</button>
+    <button class="navbtn" data-page="transactions"><span class="ic">🧾</span>Activity</button>
+    <button class="navbtn" data-page="portfolio"><span class="ic">📈</span>Portfolio</button>
+    <button class="navbtn" data-page="more"><span class="ic">⚙️</span>More</button>
+  </div>
+
+  <div class="modalbg" id="modalBg"><div class="modal">
+    <div class="modalhead"><h3 id="modalTitle">Add entry</h3><button class="x" onclick="closeModal()">×</button></div>
+    <div class="formgrid">
+      <div class="field"><label>Date</label><input id="fDate" type="date"></div>
+      <div class="field"><label>Time</label><input id="fTime" type="time"></div>
+      <div class="field"><label>₹100 received?</label><select id="fReceived"><option value="yes">Yes</option><option value="no">No</option></select></div>
+      <div class="field"><label>Payment method</label><select id="fMethod"><option>PhonePe</option><option>GPay</option><option>Paytm</option><option>Cash</option><option>Other</option></select></div>
+      <div class="field"><label>Market</label><select id="fMarket"><option value="">No investment</option><option value="crypto">Crypto</option><option value="stock">Indian Stocks</option><option value="usstock">US Stocks</option></select></div>
+      <div class="field"><label>Asset name</label><input id="fAsset" placeholder="e.g. BTC / Reliance"></div>
+      <div class="field"><label>Asset type</label><select id="fType"><option>Coin</option><option>Token</option><option>Stock</option><option>Share</option><option>ETF</option></select></div>
+      <div class="field"><label>Investment currency</label><select id="fCurrency"><option value="INR">₹ INR</option><option value="USD">$ USD</option></select></div>
+      <div class="field"><label>Invested amount</label><input id="fAmount" type="number" step="0.01" placeholder="500"></div>
+      <div class="field"><label>Quantity bought</label><input id="fQty" type="number" step="0.00000001" placeholder="0.25"></div>
+      <div class="field"><label>Buy price per unit</label><input id="fPrice" type="number" step="0.00000001" placeholder="1100"></div>
+      <div class="field"><label>USD → INR rate</label><input id="fFx" type="number" step="0.0001" placeholder="e.g. 88.00"></div>
+      <div class="field"><label>Fee</label><input id="fFee" type="number" step="0.01" value="0"></div>
+      <div class="field" style="grid-column:1/-1;"><label>Notes</label><textarea id="fNote" placeholder="Optional"></textarea></div>
+    </div>
+    <div class="actionsrow"><button class="btn danger" id="deleteBtn" onclick="deleteEntry()">Delete</button><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveEntry()">Save entry</button></div>
+  </div></div>
+
+  <div class="confirmbg" id="confirmBg"><div class="confirmcard">
+    <p id="confirmMsg"></p>
+    <div class="actionsrow"><button class="btn" onclick="closeConfirm()">Cancel</button><button class="btn danger" onclick="runConfirm()">Confirm</button></div>
+  </div></div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const KEY = "investment-os-state";
+const HAS_STORAGE = typeof window.storage !== "undefined" && window.storage !== null;
+let HAS_LOCAL = false;
+try{ const t="__t__"; localStorage.setItem(t,"1"); localStorage.removeItem(t); HAS_LOCAL = true; }catch(e){ HAS_LOCAL = false; }
+
+let state = null;
+let view = new Date(); view.setDate(1);
+let editId = null;
+let pendingConfirm = null;
+
+function seedDemoState(){ return {"settings":{"daily":100,"cryptoTarget":1500,"stockTarget":1500,"currency":"INR","usdInr":88},"entries":[{"date":"2026-07-01","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-1"},{"date":"2026-07-02","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-2"},{"date":"2026-07-03","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-3"},{"date":"2026-07-04","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-4"},{"date":"2026-07-05","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-5"},{"date":"2026-07-06","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-6"},{"date":"2026-07-07","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-7"},{"date":"2026-07-08","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-8"},{"date":"2026-07-09","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-9"},{"date":"2026-07-10","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-10"},{"date":"2026-07-11","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-11"},{"date":"2026-07-12","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-12"},{"date":"2026-07-13","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-13"},{"date":"2026-07-14","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-14"},{"date":"2026-07-15","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-15"},{"date":"2026-07-16","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-16"},{"date":"2026-07-17","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-17"},{"date":"2026-07-18","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-18"},{"date":"2026-07-19","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-19"},{"date":"2026-07-20","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-20"},{"date":"2026-07-21","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-21"},{"date":"2026-07-22","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-22"},{"date":"2026-07-23","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-23"},{"date":"2026-07-24","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-24"},{"date":"2026-07-25","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-25"},{"date":"2026-07-26","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-26"},{"date":"2026-07-27","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-27"},{"date":"2026-07-28","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-28"},{"date":"2026-07-29","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-29"},{"date":"2026-07-30","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-30"},{"date":"2026-07-31","time":"08:00","received":"yes","method":"PhonePe","market":"","asset":"","type":"Cash","amount":100,"qty":0,"price":0,"fee":0,"currency":"INR","fx":0,"note":"Daily pocket money received","id":"seed-31"},{"date":"2026-07-03","time":"18:30","received":"no","method":"PhonePe","market":"stock","asset":"Reliance Industries","type":"Stock","amount":300,"qty":0.2727,"price":1100,"fee":0,"currency":"INR","fx":0,"note":"July demo Indian stock purchase","id":"seed-32"},{"date":"2026-07-09","time":"18:30","received":"no","method":"PhonePe","market":"stock","asset":"Tata Motors","type":"Stock","amount":300,"qty":1.1765,"price":255,"fee":0,"currency":"INR","fx":0,"note":"July demo Indian stock purchase","id":"seed-33"},{"date":"2026-07-15","time":"18:30","received":"no","method":"PhonePe","market":"stock","asset":"Infosys","type":"Stock","amount":300,"qty":0.9375,"price":320,"fee":0,"currency":"INR","fx":0,"note":"July demo Indian stock purchase","id":"seed-34"},{"date":"2026-07-21","time":"18:30","received":"no","method":"PhonePe","market":"stock","asset":"HDFC Bank","type":"Stock","amount":300,"qty":1.9231,"price":156,"fee":0,"currency":"INR","fx":0,"note":"July demo Indian stock purchase","id":"seed-35"},{"date":"2026-07-28","time":"18:30","received":"no","method":"PhonePe","market":"stock","asset":"ITC","type":"Stock","amount":300,"qty":5.0847,"price":59,"fee":0,"currency":"INR","fx":0,"note":"July demo Indian stock purchase","id":"seed-36"},{"date":"2026-07-05","time":"19:30","received":"no","method":"PhonePe","market":"crypto","asset":"Bitcoin (BTC)","type":"Coin","amount":300,"qty":3.45e-06,"price":86956522,"fee":0,"currency":"INR","fx":0,"note":"July demo crypto purchase","id":"seed-37"},{"date":"2026-07-11","time":"19:30","received":"no","method":"PhonePe","market":"crypto","asset":"Ethereum (ETH)","type":"Coin","amount":300,"qty":9.6e-05,"price":3125000,"fee":0,"currency":"INR","fx":0,"note":"July demo crypto purchase","id":"seed-38"},{"date":"2026-07-17","time":"19:30","received":"no","method":"PhonePe","market":"crypto","asset":"Solana (SOL)","type":"Coin","amount":300,"qty":0.00168,"price":178571,"fee":0,"currency":"INR","fx":0,"note":"July demo crypto purchase","id":"seed-39"},{"date":"2026-07-23","time":"19:30","received":"no","method":"PhonePe","market":"crypto","asset":"Chainlink (LINK)","type":"Coin","amount":300,"qty":4.05,"price":74.07,"fee":0,"currency":"INR","fx":0,"note":"July demo crypto purchase","id":"seed-40"},{"date":"2026-07-29","time":"19:30","received":"no","method":"PhonePe","market":"crypto","asset":"Sui (SUI)","type":"Coin","amount":300,"qty":9.8,"price":30.61,"fee":0,"currency":"INR","fx":0,"note":"July demo crypto purchase","id":"seed-41"},{"date":"2026-07-07","time":"21:00","received":"no","method":"PhonePe","market":"usstock","asset":"Apple (AAPL)","type":"Share","amount":25,"qty":0.105,"price":238.1,"fee":0,"currency":"USD","fx":88,"note":"July demo US stock purchase","id":"seed-42"},{"date":"2026-07-14","time":"21:00","received":"no","method":"PhonePe","market":"usstock","asset":"NVIDIA (NVDA)","type":"Share","amount":25,"qty":0.095,"price":263.16,"fee":0,"currency":"USD","fx":88,"note":"July demo US stock purchase","id":"seed-43"},{"date":"2026-07-22","time":"21:00","received":"no","method":"PhonePe","market":"usstock","asset":"Microsoft (MSFT)","type":"Share","amount":25,"qty":0.057,"price":438.6,"fee":0,"currency":"USD","fx":88,"note":"July demo US stock purchase","id":"seed-44"},{"date":"2026-07-30","time":"21:00","received":"no","method":"PhonePe","market":"usstock","asset":"Amazon (AMZN)","type":"Share","amount":25,"qty":0.115,"price":217.39,"fee":0,"currency":"USD","fx":88,"note":"July demo US stock purchase","id":"seed-45"}]}; }
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=> t.classList.remove("show"), 2200);
+}
+
+function showConfirm(message, onConfirm){
+  document.getElementById("confirmMsg").textContent = message;
+  pendingConfirm = onConfirm;
+  document.getElementById("confirmBg").classList.add("show");
+}
+function closeConfirm(){ document.getElementById("confirmBg").classList.remove("show"); pendingConfirm = null; }
+function runConfirm(){ const fn = pendingConfirm; closeConfirm(); if(fn) fn(); }
+
+async function persistState(){
+  if(HAS_STORAGE){
+    try{
+      const res = await window.storage.set(KEY, JSON.stringify(state), false);
+      if(!res) toast("Could not save — try again.");
+    }catch(e){ toast("Could not save — try again."); }
+    return;
+  }
+  if(HAS_LOCAL){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch(e){ toast("Could not save — try again."); }
+  }
+}
+async function save(){ await persistState(); renderAll(); }
+
+function money(n){ return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2}); }
+function usd(n){ return "$"+Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2}); }
+function fxRate(e){ return Number(e.fx||state.settings.usdInr||88); }
+function inrAmount(e){ return e.currency==="USD" ? Number(e.amount||0)*fxRate(e) : Number(e.amount||0); }
+function displayAmount(e){ return e.currency==="USD" ? usd(e.amount) : money(e.amount); }
+function convertedAmount(e){ return money(inrAmount(e)); }
+function monthEntries(){ let p = view.toISOString().slice(0,7); return state.entries.filter(e=>e.date.startsWith(p)); }
+function marketLabel(m){ return m==="stock" ? "Indian Stocks" : m==="crypto" ? "Crypto" : m==="usstock" ? "US Stocks" : m; }
+
+const PAGE_LABELS = {dashboard:"Home", calendar:"Calendar", transactions:"Activity", portfolio:"Portfolio", more:"More"};
+function switchPage(page){
+  document.querySelectorAll(".navbtn").forEach(b=> b.classList.toggle("active", b.dataset.page===page));
+  document.querySelectorAll(".page").forEach(s=> s.classList.toggle("active", s.id===page));
+  document.getElementById("pageTitle").textContent = PAGE_LABELS[page] || "My Investment OS";
+  document.getElementById("fab").classList.toggle("hide", page==="more");
+  document.getElementById("app").scrollTop = 0;
+  renderAll();
+}
+document.querySelectorAll(".navbtn").forEach(b=> b.onclick = ()=> switchPage(b.dataset.page));
+document.getElementById("fab").onclick = ()=> openEntry();
+
+function renderAll(){
+  renderDashboard();
+  renderCalendar();
+  renderTransactions();
+  renderPortfolio();
+  document.getElementById("monthLabel").textContent = view.toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+}
+
+function renderDashboard(){
+  let es = monthEntries();
+  let received = es.filter(e=>e.received==="yes").length * state.settings.daily;
+  let cry = es.filter(e=>e.market==="crypto").reduce((a,e)=>a+inrAmount(e),0);
+  let stk = es.filter(e=>e.market==="stock").reduce((a,e)=>a+inrAmount(e),0);
+  let recvTarget = state.settings.cryptoTarget + state.settings.stockTarget;
+
+  document.getElementById("dReceivedKicker").textContent = view.toLocaleDateString("en-IN",{month:"long"}) + " receipts";
+  document.getElementById("dReceived").textContent = money(received);
+  document.getElementById("dCrypto").textContent = money(cry);
+  document.getElementById("dStock").textContent = money(stk);
+  document.getElementById("dPending").textContent = money(received-cry-stk);
+  document.getElementById("dRecvBar").style.width = Math.min(100, received/recvTarget*100)+"%";
+  document.getElementById("dCryBar").style.width = Math.min(100, cry/state.settings.cryptoTarget*100)+"%";
+  document.getElementById("dStkBar").style.width = Math.min(100, stk/state.settings.stockTarget*100)+"%";
+  document.getElementById("dRecvSub").textContent = es.filter(e=>e.received==="yes").length+" days checked";
+  document.getElementById("dCrySub").textContent = "Target "+money(state.settings.cryptoTarget);
+  document.getElementById("dStkSub").textContent = "Target "+money(state.settings.stockTarget);
+
+  let marketTotals = {stock:{invested:0,assets:new Set()}, crypto:{invested:0,assets:new Set()}, usstock:{invested:0,assets:new Set()}};
+  state.entries.filter(e=>e.market).forEach(e=>{
+    if(marketTotals[e.market]){
+      marketTotals[e.market].invested += inrAmount(e) + Number(e.fee||0)*(e.currency==="USD"?fxRate(e):1);
+      if(e.asset) marketTotals[e.market].assets.add(e.asset);
+    }
+  });
+  document.getElementById("marketIndianValue").textContent = money(marketTotals.stock.invested);
+  document.getElementById("marketIndianSub").textContent = `${marketTotals.stock.assets.size} holdings · invested ${money(marketTotals.stock.invested)}`;
+  document.getElementById("marketCryptoValue").textContent = money(marketTotals.crypto.invested);
+  document.getElementById("marketCryptoSub").textContent = `${marketTotals.crypto.assets.size} holdings · invested ${money(marketTotals.crypto.invested)}`;
+  document.getElementById("marketUSValue").textContent = money(marketTotals.usstock.invested);
+  document.getElementById("marketUSSub").textContent = marketTotals.usstock.invested ? `${marketTotals.usstock.assets.size} holdings · invested ${money(marketTotals.usstock.invested)}` : "Ready for your first investment";
+
+  let recent = state.entries.slice().sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).slice(0,5);
+  document.getElementById("recent").innerHTML = recent.length ? recent.map(e=>`
+    <div class="txn-item" style="cursor:default;">
+      <div class="txn-left">
+        <div class="txn-date">${e.date}</div>
+        <div class="txn-name">${e.asset || "Pocket money"}</div>
+      </div>
+      <div class="txn-right">
+        <div class="txn-amount">${e.market ? displayAmount(e) : money(state.settings.daily)}</div>
+      </div>
+    </div>`).join("") : `<div class="empty">No entries yet.</div>`;
+
+  document.getElementById("split").innerHTML = `<div class="sub">Crypto</div><div class="big">${money(cry)}</div><div class="sub">Stocks</div><div class="big">${money(stk)}</div>`;
+}
+
+function renderCalendar(){
+  let y = view.getFullYear(), m = view.getMonth(), first = new Date(y,m,1).getDay(), days = new Date(y,m+1,0).getDate(), map = {};
+  monthEntries().forEach(e=>{ if(!map[e.date] || e.market) map[e.date] = e; });
+  let h = ""; for(let i=0;i<first;i++) h += "<div></div>";
+  for(let d=1; d<=days; d++){
+    let ds = `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`, e = map[ds];
+    h += `<button class="day" onclick="openEntry('${ds}')"><span class="num">${d}</span><div class="marks">${e?.received==="yes"?'<span class="dot recv">₹100</span>':""}${e?.market==="crypto"?`<span class="dot cry">C ₹${e.amount}</span>`:""}${e?.market==="stock"?`<span class="dot stk">S ₹${e.amount}</span>`:""}${e?.market==="usstock"?`<span class="dot stk">US $${e.amount}</span>`:""}</div></button>`;
+  }
+  document.getElementById("days").innerHTML = h;
+}
+function moveMonth(n){ view.setMonth(view.getMonth()+n); renderCalendar(); renderDashboard(); document.getElementById("monthLabel").textContent = view.toLocaleDateString("en-IN",{month:"long",year:"numeric"}); }
+function goToday(){ view = new Date(); view.setDate(1); renderAll(); }
+
+function renderTransactions(){
+  let q = (document.getElementById("search").value||"").toLowerCase(), f = document.getElementById("marketFilter").value;
+  let es = state.entries.filter(e=>(!q||`${e.asset}`.toLowerCase().includes(q))&&(!f||e.market===f)).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+  document.getElementById("txList").innerHTML = es.length ? es.map(e=>`
+    <button class="txn-item" onclick="openEntryById('${e.id}')">
+      <div class="txn-left">
+        <div class="txn-date">${e.date}${e.time?" · "+e.time:""}</div>
+        <div class="txn-name">${e.asset || "Pocket money"}</div>
+        ${e.market?`<span class="badge ${e.market}">${marketLabel(e.market)}</span>`:""}
+      </div>
+      <div class="txn-right">
+        <div class="txn-amount">${e.market ? displayAmount(e) : money(state.settings.daily)}</div>
+        ${e.market && e.currency==="USD" ? `<div class="txn-sub">${convertedAmount(e)} INR</div>` : ""}
+        ${e.qty ? `<div class="txn-sub">${e.qty} @ ${e.price?(e.currency==="USD"?usd(e.price):money(e.price)):"—"}</div>` : ""}
+      </div>
+    </button>`).join("") : `<div class="empty">No matching transactions.</div>`;
+}
+
+function renderPortfolio(){
+  let map = {};
+  state.entries.filter(e=>e.market && e.asset).forEach(e=>{
+    let k = e.market+"|"+e.asset;
+    if(!map[k]) map[k] = {market:e.market, asset:e.asset, qty:0, cost:0, n:0};
+    map[k].qty += Number(e.qty||0);
+    map[k].cost += inrAmount(e) + Number(e.fee||0)*(e.currency==="USD"?fxRate(e):1);
+    map[k].n++;
+  });
+  let rows = Object.values(map).sort((a,b)=> b.cost - a.cost);
+  document.getElementById("holdingsList").innerHTML = rows.length ? rows.map(r=>`
+    <div class="holding-card">
+      <div class="holding-head">
+        <div><span class="holding-name">${r.asset}</span> <span class="badge ${r.market}">${marketLabel(r.market)}</span></div>
+        <div class="holding-total">${money(r.cost)}</div>
+      </div>
+      <div class="holding-meta"><span>${r.qty} units</span><span>avg ${r.qty?money(r.cost/r.qty):"—"}</span><span>${r.n} purchase${r.n===1?"":"s"}</span></div>
+    </div>`).join("") : `<div class="empty">No holdings yet.</div>`;
+}
+
+function openEntry(ds){
+  editId = null;
+  let dayEntries = ds ? state.entries.filter(x=>x.date===ds) : [];
+  let e = dayEntries.find(x=>x.market) || dayEntries[0] || null;
+  if(e) editId = e.id;
+  document.getElementById("modalTitle").textContent = e ? "Edit entry" : "Add entry";
+  document.getElementById("fDate").value = e?.date || ds || new Date().toISOString().slice(0,10);
+  document.getElementById("fTime").value = e?.time || "";
+  document.getElementById("fReceived").value = e?.received || "yes";
+  document.getElementById("fMethod").value = e?.method || "PhonePe";
+  document.getElementById("fMarket").value = e?.market || "";
+  document.getElementById("fAsset").value = e?.asset || "";
+  document.getElementById("fType").value = e?.type || "Coin";
+  document.getElementById("fCurrency").value = e?.currency || ((e?.market==="crypto"||e?.market==="usstock") ? "USD" : "INR");
+  document.getElementById("fAmount").value = e?.amount || "";
+  document.getElementById("fQty").value = e?.qty || "";
+  document.getElementById("fPrice").value = e?.price || "";
+  document.getElementById("fFx").value = e?.fx || "";
+  document.getElementById("fFee").value = e?.fee || 0;
+  document.getElementById("fNote").value = e?.note || "";
+  document.getElementById("deleteBtn").style.display = e ? "inline-block" : "none";
+  document.getElementById("modalBg").classList.add("show");
+}
+function openEntryById(id){ let e = state.entries.find(x=>x.id===id); if(e) openEntry(e.date); }
+function closeModal(){ document.getElementById("modalBg").classList.remove("show"); }
+
+async function saveEntry(){
+  let date = document.getElementById("fDate").value; if(!date) return;
+  let wasEdit = !!editId;
+  let e = {
+    id: editId || (crypto.randomUUID ? crypto.randomUUID() : "id-"+Date.now()+"-"+Math.random().toString(36).slice(2)),
+    date, time: document.getElementById("fTime").value,
+    received: document.getElementById("fReceived").value,
+    method: document.getElementById("fMethod").value,
+    market: document.getElementById("fMarket").value,
+    asset: document.getElementById("fAsset").value.trim(),
+    type: document.getElementById("fType").value,
+    currency: document.getElementById("fCurrency").value,
+    amount: Number(document.getElementById("fAmount").value||0),
+    fx: Number(document.getElementById("fFx").value||0),
+    qty: Number(document.getElementById("fQty").value||0),
+    price: Number(document.getElementById("fPrice").value||0),
+    fee: Number(document.getElementById("fFee").value||0),
+    note: document.getElementById("fNote").value,
+  };
+  if(editId) state.entries = state.entries.map(x=> x.id===editId ? e : x);
+  else state.entries.push(e);
+  await save();
+  closeModal();
+  toast(wasEdit ? "Entry updated." : "Entry added.");
+}
+
+function deleteEntry(){
+  if(!editId) return;
+  showConfirm("Delete this entry? This cannot be undone.", async ()=>{
+    state.entries = state.entries.filter(x=>x.id!==editId);
+    await save();
+    closeModal();
+    toast("Entry deleted.");
+  });
+}
+
+async function saveSettings(){
+  state.settings.daily = Number(document.getElementById("setDaily").value||100);
+  state.settings.cryptoTarget = Number(document.getElementById("setCrypto").value||1500);
+  state.settings.stockTarget = Number(document.getElementById("setStock").value||1500);
+  state.settings.currency = document.getElementById("setCurrency").value;
+  state.settings.usdInr = Number(document.getElementById("setFx").value||88);
+  await save();
+  toast("Settings saved.");
+}
+function openComingSoon(name){ toast(name+" is reserved for a future version."); }
+function loadSettings(){
+  document.getElementById("setDaily").value = state.settings.daily;
+  document.getElementById("setCrypto").value = state.settings.cryptoTarget;
+  document.getElementById("setStock").value = state.settings.stockTarget;
+  document.getElementById("setCurrency").value = state.settings.currency;
+  document.getElementById("setFx").value = state.settings.usdInr || 88;
+}
+function resetAll(){
+  showConfirm("Delete ALL data from this ledger? This cannot be undone unless you exported a backup.", async ()=>{
+    state = {settings:{daily:100,cryptoTarget:1500,stockTarget:1500,currency:"INR",usdInr:88}, entries:[]};
+    await save();
+    loadSettings();
+    toast("All data cleared.");
+  });
+}
+function exportData(){
+  let blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "my-investment-os-backup.json"; a.click();
+  URL.revokeObjectURL(a.href);
+  toast("Backup downloaded.");
+}
+function importData(ev){
+  let file = ev.target.files[0]; if(!file) return;
+  let r = new FileReader();
+  r.onload = async ()=>{
+    try{
+      let x = JSON.parse(r.result);
+      if(!x.settings || !Array.isArray(x.entries)) throw 0;
+      state = x;
+      await save();
+      loadSettings();
+      toast("Backup imported.");
+    }catch(e){
+      toast("That file is not a valid Investment OS backup.");
+    }
+  };
+  r.readAsText(file);
+}
+
+async function init(){
+  if(HAS_STORAGE){
+    try{
+      const res = await window.storage.get(KEY, false);
+      state = (res && res.value) ? JSON.parse(res.value) : null;
+    }catch(e){ state = null; }
+  } else if(HAS_LOCAL){
+    try{
+      const raw = localStorage.getItem(KEY);
+      state = raw ? JSON.parse(raw) : null;
+    }catch(e){ state = null; }
+  } else {
+    document.getElementById("storageBanner").classList.add("show");
+  }
+  if(!state){
+    state = seedDemoState();
+    await persistState();
+  }
+  loadSettings();
+  renderAll();
+}
+init();
+</script>
+</body>
+</html>
