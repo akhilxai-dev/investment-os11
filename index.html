@@ -120,13 +120,17 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;ba
 .badge.crypto{background:#e8e1ee;color:var(--purple);}
 .badge.stock{background:#e0e9e4;color:var(--forest2);}
 .badge.usstock{background:#e7e4dc;color:#183d31;}
+.badge.mutualfund{background:#f3e4c9;color:#a68145;}
 
 /* ---------- Holdings ---------- */
-.holding-card{background:var(--paper2);border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:8px;}
+.holding-card{border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:11px;box-shadow:var(--shadow);position:relative;overflow:hidden;}
+.holding-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--hc-accent,var(--forest2));}
+.holding-tag{display:inline-block;font-size:8px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;border-radius:5px;margin-bottom:6px;background:var(--hc-accent,var(--forest2));color:#fff;}
 .holding-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
-.holding-name{font-family:'Playfair Display',Georgia,serif;font-size:15px;font-weight:600;color:var(--forest);}
-.holding-total{font-size:14px;font-weight:800;color:var(--forest);white-space:nowrap;}
-.holding-meta{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:7px;}
+.holding-name{font-family:'Playfair Display',Georgia,serif;font-size:18px;font-weight:600;color:var(--forest);}
+.holding-total{font-size:19px;font-weight:800;color:var(--hc-accent,var(--forest));white-space:nowrap;}
+.holding-meta{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);}
+.holding-meta b{color:var(--ink);font-weight:800;}
 
 .empty{text-align:center;color:var(--muted);padding:22px;font-size:12px;}
 .note{padding:10px;background:linear-gradient(135deg,#e2ebe3,#eee7f0);border:1px solid var(--line);border-radius:9px;font-size:11px;color:var(--forest2);margin-top:9px;}
@@ -201,10 +205,11 @@ footer.appfoot{text-align:center;color:#8a8e87;font-size:9px;margin-top:20px;let
         <div class="card metric"><div class="kicker">Crypto invested</div><div class="big" id="dCrypto">₹0</div><div class="sub" id="dCrySub">Target ₹1,500</div><div class="progress"><i id="dCryBar"></i></div></div>
         <div class="card metric"><div class="kicker">Indian stocks</div><div class="big" id="dStock">₹0</div><div class="sub" id="dStkSub">Target ₹1,500</div><div class="progress"><i id="dStkBar"></i></div></div>
         <div class="card metric"><div class="kicker">Unallocated</div><div class="big" id="dPending">₹0</div><div class="sub">Monthly cash remaining</div></div>
+        <div class="card metric"><div class="kicker">Fees paid</div><div class="big" id="dFees">₹0</div><div class="sub">Burned this month, not from your capital</div></div>
       </div>
 
       <div class="card" style="margin-top:14px">
-        <div class="section-title"><h2>Markets</h2><span class="sub">INR view</span></div>
+        <div class="section-title"><h2>Markets</h2><select onchange="setViewCurrency(this.value)" style="border:1px solid var(--line);border-radius:7px;background:#f1eee6;color:var(--ink);font-size:10px;font-weight:800;padding:5px 6px;"><option value="INR">₹ INR view</option><option value="USD">$ USD view (crypto/US)</option></select></div>
         <div class="markets-scroll">
           <button class="market-card" onclick="switchPage('portfolio')" style="background:#e0e9e4;color:#183d31;">
             <div style="display:flex;justify-content:space-between;align-items:center;"><div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;font-weight:800;opacity:.7;">Active</div><div style="font-size:9px;color:#245746;font-weight:800;">INDIA</div></div>
@@ -224,6 +229,12 @@ footer.appfoot{text-align:center;color:#8a8e87;font-size:9px;margin-top:20px;let
             <div id="marketUSValue" style="font-size:20px;font-weight:800;margin-top:6px;color:#183d31;">₹0</div>
             <div id="marketUSSub" style="font-size:10px;margin-top:2px;color:#6e756d;">Ready for your first investment</div>
           </button>
+          <button class="market-card" onclick="switchPage('portfolio')" style="background:#f3e4c9;color:#a68145;">
+            <div style="display:flex;justify-content:space-between;align-items:center;"><div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;font-weight:800;opacity:.7;">Active</div><div style="font-size:9px;color:#a68145;font-weight:800;">FUNDS</div></div>
+            <div style="font-family:'Playfair Display',Georgia,serif;font-size:17px;margin-top:3px;">Mutual Funds</div>
+            <div id="marketMFValue" style="font-size:20px;font-weight:800;margin-top:6px;color:#a68145;">₹0</div>
+            <div id="marketMFSub" style="font-size:10px;margin-top:2px;color:#6e756d;">Ready for your first investment</div>
+          </button>
         </div>
       </div>
 
@@ -242,11 +253,12 @@ footer.appfoot{text-align:center;color:#8a8e87;font-size:9px;margin-top:20px;let
         <div class="week"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
         <div class="days" id="days"></div>
       </div>
+      <div class="card" style="margin-top:14px"><div class="section-title"><h2>Monthly allocation</h2></div><div id="calSplit"></div></div>
     </section>
 
     <section id="transactions" class="page">
       <div class="section-title"><h2>Activity</h2></div>
-      <div class="filters"><input id="search" placeholder="Search asset..." oninput="renderTransactions()"><select id="marketFilter" onchange="renderTransactions()"><option value="">All markets</option><option value="crypto">Crypto</option><option value="stock">Indian Stocks</option><option value="usstock">US Stocks</option></select></div>
+      <div class="filters"><input id="search" placeholder="Search asset..." oninput="renderTransactions()"><select id="marketFilter" onchange="renderTransactions()"><option value="">All markets</option><option value="crypto">Crypto</option><option value="stock">Indian Stocks</option><option value="usstock">US Stocks</option><option value="mutualfund">Mutual Funds</option></select></div>
       <div id="txList"></div>
     </section>
 
@@ -260,7 +272,6 @@ footer.appfoot{text-align:center;color:#8a8e87;font-size:9px;margin-top:20px;let
       <div class="card">
         <div class="section-title"><h2>My plan</h2></div>
         <div class="settingsform">
-          <div class="field"><label>Daily pocket money (₹)</label><input id="setDaily" type="number"></div>
           <div class="field"><label>Monthly crypto target (₹)</label><input id="setCrypto" type="number"></div>
           <div class="field"><label>Monthly stock target (₹)</label><input id="setStock" type="number"></div>
           <div class="field"><label>Default currency</label><select id="setCurrency"><option>INR</option><option>USD</option></select></div>
@@ -288,6 +299,7 @@ footer.appfoot{text-align:center;color:#8a8e87;font-size:9px;margin-top:20px;let
           <div class="future-row active-row"><span>🇮🇳</span><strong>Indian Stocks</strong><span></span><em>Active</em></div>
           <div class="future-row active-row"><span>🪙</span><strong>Crypto</strong><span></span><em>Active</em></div>
           <div class="future-row active-row"><span>🇺🇸</span><strong>US Stocks</strong><span></span><em>Active</em></div>
+          <div class="future-row active-row"><span>📁</span><strong>Mutual Funds</strong><span></span><em>Active</em></div>
           <button class="future-row" onclick="openComingSoon('Bonds')"><span>🏦</span><strong>Bonds</strong><small>Government &amp; corporate debt</small><em>Soon</em></button>
           <button class="future-row" onclick="openComingSoon('Government Securities')"><span>🏛️</span><strong>Govt. Securities</strong><small>Treasury &amp; sovereign debt</small><em>Soon</em></button>
           <button class="future-row" onclick="openComingSoon('Real Estate')"><span>🏠</span><strong>Real Estate</strong><small>Property &amp; REITs</small><em>Soon</em></button>
@@ -326,9 +338,9 @@ footer.appfoot{text-align:center;color:#8a8e87;font-size:9px;margin-top:20px;let
     <div class="formgrid">
       <div class="field"><label>Date</label><input id="fDate" type="date"></div>
       <div class="field"><label>Time</label><input id="fTime" type="time"></div>
-      <div class="field"><label>₹100 received?</label><select id="fReceived"><option value="yes">Yes</option><option value="no">No</option></select></div>
+      <div class="field"><label>Amount received</label><input id="fReceivedAmt" type="number" step="0.01" placeholder="0"></div>
       <div class="field"><label>Payment method</label><select id="fMethod"><option>PhonePe</option><option>GPay</option><option>Paytm</option><option>Cash</option><option>Other</option></select></div>
-      <div class="field"><label>Market</label><select id="fMarket"><option value="">No investment</option><option value="crypto">Crypto</option><option value="stock">Indian Stocks</option><option value="usstock">US Stocks</option></select></div>
+      <div class="field"><label>Market</label><select id="fMarket"><option value="">No investment</option><option value="crypto">Crypto</option><option value="stock">Indian Stocks</option><option value="usstock">US Stocks</option><option value="mutualfund">Mutual Funds</option></select></div>
       <div class="field"><label>Asset name</label><input id="fAsset" placeholder="e.g. BTC / Reliance"></div>
       <div class="field"><label>Asset type</label><select id="fType"><option>Coin</option><option>Token</option><option>Stock</option><option>Share</option><option>ETF</option></select></div>
       <div class="field"><label>Investment currency</label><select id="fCurrency"><option value="INR">₹ INR</option><option value="USD">$ USD</option></select></div>
@@ -358,6 +370,7 @@ try{ const t="__t__"; localStorage.setItem(t,"1"); localStorage.removeItem(t); H
 
 let state = null;
 let view = new Date(); view.setDate(1);
+let viewCurrency = "INR";
 let editId = null;
 let pendingConfirm = null;
 
@@ -398,10 +411,12 @@ function money(n){ return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFrac
 function usd(n){ return "$"+Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2}); }
 function fxRate(e){ return Number(e.fx||state.settings.usdInr||88); }
 function inrAmount(e){ return e.currency==="USD" ? Number(e.amount||0)*fxRate(e) : Number(e.amount||0); }
+function feeInr(e){ return Number(e.fee||0)*(e.currency==="USD"?fxRate(e):1); }
+function netInvested(e){ return inrAmount(e) - feeInr(e); }
 function displayAmount(e){ return e.currency==="USD" ? usd(e.amount) : money(e.amount); }
 function convertedAmount(e){ return money(inrAmount(e)); }
 function monthEntries(){ let p = view.toISOString().slice(0,7); return state.entries.filter(e=>e.date.startsWith(p)); }
-function marketLabel(m){ return m==="stock" ? "Indian Stocks" : m==="crypto" ? "Crypto" : m==="usstock" ? "US Stocks" : m; }
+function marketLabel(m){ return m==="stock" ? "Indian Stocks" : m==="crypto" ? "Crypto" : m==="usstock" ? "US Stocks" : m==="mutualfund" ? "Mutual Funds" : m; }
 
 const PAGE_LABELS = {dashboard:"Home", calendar:"Calendar", transactions:"Activity", portfolio:"Portfolio", more:"More"};
 function switchPage(page){
@@ -423,11 +438,12 @@ function renderAll(){
   document.getElementById("monthLabel").textContent = view.toLocaleDateString("en-IN",{month:"long",year:"numeric"});
 }
 
+function setViewCurrency(v){ viewCurrency = v; renderDashboard(); }
 function renderDashboard(){
   let es = monthEntries();
-  let received = es.filter(e=>e.received==="yes").length * state.settings.daily;
-  let cry = es.filter(e=>e.market==="crypto").reduce((a,e)=>a+inrAmount(e),0);
-  let stk = es.filter(e=>e.market==="stock").reduce((a,e)=>a+inrAmount(e),0);
+  let received = es.filter(e=>e.received==="yes").reduce((a,e)=>a+(e.receivedAmt ?? state.settings.daily),0);
+  let cry = es.filter(e=>e.market==="crypto").reduce((a,e)=>a+netInvested(e),0);
+  let stk = es.filter(e=>e.market==="stock").reduce((a,e)=>a+netInvested(e),0);
   let recvTarget = state.settings.cryptoTarget + state.settings.stockTarget;
 
   document.getElementById("dReceivedKicker").textContent = view.toLocaleDateString("en-IN",{month:"long"}) + " receipts";
@@ -442,19 +458,24 @@ function renderDashboard(){
   document.getElementById("dCrySub").textContent = "Target "+money(state.settings.cryptoTarget);
   document.getElementById("dStkSub").textContent = "Target "+money(state.settings.stockTarget);
 
-  let marketTotals = {stock:{invested:0,assets:new Set()}, crypto:{invested:0,assets:new Set()}, usstock:{invested:0,assets:new Set()}};
+  let marketTotals = {stock:{invested:0,assets:new Set()}, crypto:{invested:0,assets:new Set()}, usstock:{invested:0,assets:new Set()}, mutualfund:{invested:0,assets:new Set()}};
+  let totalFees = 0;
   state.entries.filter(e=>e.market).forEach(e=>{
     if(marketTotals[e.market]){
-      marketTotals[e.market].invested += inrAmount(e) + Number(e.fee||0)*(e.currency==="USD"?fxRate(e):1);
+      marketTotals[e.market].invested += netInvested(e);
       if(e.asset) marketTotals[e.market].assets.add(e.asset);
     }
   });
+  monthEntries().filter(e=>e.fee).forEach(e=>{ totalFees += Number(e.fee||0)*(e.currency==="USD"?fxRate(e):1); });
   document.getElementById("marketIndianValue").textContent = money(marketTotals.stock.invested);
   document.getElementById("marketIndianSub").textContent = `${marketTotals.stock.assets.size} holdings · invested ${money(marketTotals.stock.invested)}`;
-  document.getElementById("marketCryptoValue").textContent = money(marketTotals.crypto.invested);
+  document.getElementById("marketCryptoValue").textContent = viewCurrency==="USD" ? usd(marketTotals.crypto.invested/(state.settings.usdInr||88)) : money(marketTotals.crypto.invested);
   document.getElementById("marketCryptoSub").textContent = `${marketTotals.crypto.assets.size} holdings · invested ${money(marketTotals.crypto.invested)}`;
-  document.getElementById("marketUSValue").textContent = money(marketTotals.usstock.invested);
+  document.getElementById("marketUSValue").textContent = viewCurrency==="USD" ? usd(marketTotals.usstock.invested/(state.settings.usdInr||88)) : money(marketTotals.usstock.invested);
   document.getElementById("marketUSSub").textContent = marketTotals.usstock.invested ? `${marketTotals.usstock.assets.size} holdings · invested ${money(marketTotals.usstock.invested)}` : "Ready for your first investment";
+  document.getElementById("marketMFValue").textContent = money(marketTotals.mutualfund.invested);
+  document.getElementById("marketMFSub").textContent = marketTotals.mutualfund.invested ? `${marketTotals.mutualfund.assets.size} holdings · invested ${money(marketTotals.mutualfund.invested)}` : "Ready for your first investment";
+  document.getElementById("dFees").textContent = money(totalFees);
 
   let recent = state.entries.slice().sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).slice(0,5);
   document.getElementById("recent").innerHTML = recent.length ? recent.map(e=>`
@@ -464,20 +485,34 @@ function renderDashboard(){
         <div class="txn-name">${e.asset || "Pocket money"}</div>
       </div>
       <div class="txn-right">
-        <div class="txn-amount">${e.market ? displayAmount(e) : money(state.settings.daily)}</div>
+        <div class="txn-amount">${e.market ? displayAmount(e) : money(e.receivedAmt ?? 0)}</div>
       </div>
     </div>`).join("") : `<div class="empty">No entries yet.</div>`;
 
-  document.getElementById("split").innerHTML = `<div class="sub">Crypto</div><div class="big">${money(cry)}</div><div class="sub">Stocks</div><div class="big">${money(stk)}</div>`;
+  let mf = es.filter(e=>e.market==="mutualfund").reduce((a,e)=>a+netInvested(e),0);
+  let splitHtml = `<div class="sub">Crypto</div><div class="big">${money(cry)}</div><div class="sub">Stocks</div><div class="big">${money(stk)}</div><div class="sub">Mutual Funds</div><div class="big">${money(mf)}</div><div class="sub" style="margin-top:6px;">Total allocated this month</div><div class="big">${money(cry+stk+mf)}</div>`;
+  document.getElementById("split").innerHTML = splitHtml;
+  let calSplit = document.getElementById("calSplit"); if(calSplit) calSplit.innerHTML = splitHtml;
 }
 
 function renderCalendar(){
   let y = view.getFullYear(), m = view.getMonth(), first = new Date(y,m,1).getDay(), days = new Date(y,m+1,0).getDate(), map = {};
-  monthEntries().forEach(e=>{ if(!map[e.date] || e.market) map[e.date] = e; });
+  monthEntries().forEach(e=>{ (map[e.date] = map[e.date] || []).push(e); });
   let h = ""; for(let i=0;i<first;i++) h += "<div></div>";
   for(let d=1; d<=days; d++){
-    let ds = `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`, e = map[ds];
-    h += `<button class="day" onclick="openEntry('${ds}')"><span class="num">${d}</span><div class="marks">${e?.received==="yes"?'<span class="dot recv">₹100</span>':""}${e?.market==="crypto"?`<span class="dot cry">C ₹${e.amount}</span>`:""}${e?.market==="stock"?`<span class="dot stk">S ₹${e.amount}</span>`:""}${e?.market==="usstock"?`<span class="dot stk">US $${e.amount}</span>`:""}</div></button>`;
+    let ds = `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`, list = map[ds] || [];
+    let recvTotal = list.filter(e=>e.received==="yes").reduce((a,e)=>a+Number(e.receivedAmt ?? state.settings.daily),0);
+    let marks = "";
+    if(recvTotal>0) marks += `<span class="dot recv">₹${recvTotal}</span>`;
+    ["crypto","stock","usstock","mutualfund"].forEach(mk=>{
+      let sum = list.filter(e=>e.market===mk).reduce((a,e)=>a+Number(e.amount||0),0);
+      if(sum>0){
+        let label = mk==="crypto"?"C":mk==="stock"?"S":mk==="usstock"?"US":"MF";
+        let sign = mk==="usstock" && list.find(e=>e.market===mk)?.currency==="USD" ? "$" : "₹";
+        marks += `<span class="dot ${mk==="crypto"?"cry":"stk"}">${label} ${sign}${sum}</span>`;
+      }
+    });
+    h += `<button class="day" onclick="openEntry('${ds}')"><span class="num">${d}</span><div class="marks">${marks}</div></button>`;
   }
   document.getElementById("days").innerHTML = h;
 }
@@ -495,7 +530,7 @@ function renderTransactions(){
         ${e.market?`<span class="badge ${e.market}">${marketLabel(e.market)}</span>`:""}
       </div>
       <div class="txn-right">
-        <div class="txn-amount">${e.market ? displayAmount(e) : money(state.settings.daily)}</div>
+        <div class="txn-amount">${e.market ? displayAmount(e) : money(e.receivedAmt ?? 0)}</div>
         ${e.market && e.currency==="USD" ? `<div class="txn-sub">${convertedAmount(e)} INR</div>` : ""}
         ${e.qty ? `<div class="txn-sub">${e.qty} @ ${e.price?(e.currency==="USD"?usd(e.price):money(e.price)):"—"}</div>` : ""}
       </div>
@@ -508,18 +543,21 @@ function renderPortfolio(){
     let k = e.market+"|"+e.asset;
     if(!map[k]) map[k] = {market:e.market, asset:e.asset, qty:0, cost:0, n:0};
     map[k].qty += Number(e.qty||0);
-    map[k].cost += inrAmount(e) + Number(e.fee||0)*(e.currency==="USD"?fxRate(e):1);
+    map[k].cost += netInvested(e);
     map[k].n++;
   });
   let rows = Object.values(map).sort((a,b)=> b.cost - a.cost);
+  let accent = {crypto:"#64577e", stock:"#245746", usstock:"#a68145", mutualfund:"#9b5148"};
+  let icon = {crypto:"🪙", stock:"🇮🇳", usstock:"🇺🇸", mutualfund:"📁"};
   document.getElementById("holdingsList").innerHTML = rows.length ? rows.map(r=>`
-    <div class="holding-card">
+    <div class="holding-card" style="--hc-accent:${accent[r.market]||"#245746"}">
+      <div class="holding-tag">${icon[r.market]||""} ${marketLabel(r.market)}</div>
       <div class="holding-head">
-        <div><span class="holding-name">${r.asset}</span> <span class="badge ${r.market}">${marketLabel(r.market)}</span></div>
+        <span class="holding-name">${r.asset}</span>
         <div class="holding-total">${money(r.cost)}</div>
       </div>
-      <div class="holding-meta"><span>${r.qty} units</span><span>avg ${r.qty?money(r.cost/r.qty):"—"}</span><span>${r.n} purchase${r.n===1?"":"s"}</span></div>
-    </div>`).join("") : `<div class="empty">No holdings yet.</div>`;
+      <div class="holding-meta"><span><b>${r.qty}</b> units</span><span>avg <b>${r.qty?money(r.cost/r.qty):"—"}</b></span><span><b>${r.n}</b> purchase${r.n===1?"":"s"}</span></div>
+    </div>`).join("") : `<div class="empty">No holdings yet — your first buy will show up here.</div>`;
 }
 
 function openEntry(ds){
@@ -530,7 +568,7 @@ function openEntry(ds){
   document.getElementById("modalTitle").textContent = e ? "Edit entry" : "Add entry";
   document.getElementById("fDate").value = e?.date || ds || new Date().toISOString().slice(0,10);
   document.getElementById("fTime").value = e?.time || "";
-  document.getElementById("fReceived").value = e?.received || "yes";
+  document.getElementById("fReceivedAmt").value = (e?.receivedAmt ?? 0);
   document.getElementById("fMethod").value = e?.method || "PhonePe";
   document.getElementById("fMarket").value = e?.market || "";
   document.getElementById("fAsset").value = e?.asset || "";
@@ -554,7 +592,8 @@ async function saveEntry(){
   let e = {
     id: editId || (crypto.randomUUID ? crypto.randomUUID() : "id-"+Date.now()+"-"+Math.random().toString(36).slice(2)),
     date, time: document.getElementById("fTime").value,
-    received: document.getElementById("fReceived").value,
+    receivedAmt: Number(document.getElementById("fReceivedAmt").value || 0),
+    received: Number(document.getElementById("fReceivedAmt").value || 0) > 0 ? "yes" : "no",
     method: document.getElementById("fMethod").value,
     market: document.getElementById("fMarket").value,
     asset: document.getElementById("fAsset").value.trim(),
@@ -585,7 +624,6 @@ function deleteEntry(){
 }
 
 async function saveSettings(){
-  state.settings.daily = Number(document.getElementById("setDaily").value||100);
   state.settings.cryptoTarget = Number(document.getElementById("setCrypto").value||1500);
   state.settings.stockTarget = Number(document.getElementById("setStock").value||1500);
   state.settings.currency = document.getElementById("setCurrency").value;
@@ -595,7 +633,6 @@ async function saveSettings(){
 }
 function openComingSoon(name){ toast(name+" is reserved for a future version."); }
 function loadSettings(){
-  document.getElementById("setDaily").value = state.settings.daily;
   document.getElementById("setCrypto").value = state.settings.cryptoTarget;
   document.getElementById("setStock").value = state.settings.stockTarget;
   document.getElementById("setCurrency").value = state.settings.currency;
